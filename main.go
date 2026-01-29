@@ -68,16 +68,16 @@ func downloadFile(url, outPath, token string) error {
 	return err
 }
 
-func downloadDir(owner, repo, branch, dir, outDir, token string) error {
+func downloadDir(owner, repo, branch, rootDir, dir, outDir, token string) error {
 	contents, err := getGithubContents(owner, repo, branch, dir, token)
 	if err != nil {
 		return err
 	}
 	for _, item := range contents {
-		localPath := filepath.Join(outDir, item.Path)
 		switch item.Type {
 		case "file":
-			fmt.Printf("Downloading file: %s\n", item.Path)
+			localPath := filepath.Join(outDir, strings.TrimPrefix(item.Path, rootDir+"/"))
+			fmt.Printf("Downloading file: %s -> %s\n", item.Path, localPath)
 			err := os.MkdirAll(filepath.Dir(localPath), 0o755)
 			if err != nil {
 				return err
@@ -88,7 +88,7 @@ func downloadDir(owner, repo, branch, dir, outDir, token string) error {
 			}
 		case "dir":
 			fmt.Printf("Entering directory: %s\n", item.Path)
-			err := downloadDir(owner, repo, branch, item.Path, outDir, token)
+			err := downloadDir(owner, repo, branch, rootDir, item.Path, outDir, token)
 			if err != nil {
 				return err
 			}
@@ -115,7 +115,7 @@ func main() {
 		os.Exit(1)
 	}
 	owner, repo := parts[0], parts[1]
-	err := downloadDir(owner, repo, *branch, *subdir, *outDir, *token)
+	err := downloadDir(owner, repo, *branch, *subdir, *subdir, *outDir, *token)
 	if err != nil {
 		fmt.Printf("Error: %v\n", err)
 		os.Exit(1)
